@@ -2,6 +2,8 @@
 
 # WP-Vault Manager
 
+![Preview](docs/images/preview.jpg)
+
 Orchestratore leggero in Python e interfaccia web per il backup di siti WordPress, progettato per NAS e server locali.
 
 ## Funzionalità
