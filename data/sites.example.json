@@ -1,0 +1,14 @@
+[
+  {
+    "id": "site_example_01",
+    "name": "Example WordPress Site",
+    "url": "https://www.example.com",
+    "note": "Corporate website",
+    "ftp_host": "ftp.example.com",
+    "ftp_port": 21,
+    "ftp_user": "ftp_user",
+    "ftp_pass": "replace-with-ftp-password",
+    "remote_path": "/public_html",
+    "last_backup": null
+  }
+]

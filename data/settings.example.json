@@ -1,0 +1,14 @@
+{
+  "retention_count": 3,
+  "backup_mode_default": "full",
+  "backup_dir": "backups",
+  "nas_destination": "./WP-Vault-Backups",
+  "email_notifications": {
+    "enabled": false,
+    "smtp_host": "smtp.example.com",
+    "smtp_port": 465,
+    "smtp_user": "",
+    "smtp_pass": "",
+    "recipient": ""
+  }
+}

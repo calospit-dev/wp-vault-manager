@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calos WP-Vault Manager · Backup & Disaster Recovery</title>
+  <style>
+    :root {
+      --bg-base: #141415;
+      --bg-surface: #19191b;
+      --bg-raised: #232325;
+      --bg-card-hover: #29292d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: #3b82f6;
+      --text-main: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --positive: #4cc38a;
+      --positive-bg: rgba(76, 195, 138, 0.1);
+      --positive-border: rgba(76, 195, 138, 0.25);
+      --negative: #e5484d;
+      --negative-bg: rgba(229, 72, 77, 0.1);
+      --negative-border: rgba(229, 72, 77, 0.3);
+      --terminal-bg: #0c0c0e;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      line-height: 1.5;
+      padding-bottom: 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Topbar */
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+    .brand-text h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--positive);
+      border-radius: 50%;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--bg-raised);
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .btn-success {
+      background: #0f3724;
+      border-color: var(--positive-border);
+      color: var(--positive);
+    }
+    .btn-success:hover {
+      background: #144930;
+      border-color: var(--positive);
+      color: #fff;
+    }
+    .btn-danger {
+      background: var(--negative-bg);
+      border-color: var(--negative-border);
+      color: #f87171;
+    }
+    .btn-danger:hover {
+      background: rgba(229, 72, 77, 0.2);
+      border-color: var(--negative);
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      height: 30px;
+    }
+
+    /* Table Specific Action Buttons */
+    .btn-action-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+    }
+    .btn-table {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      border-radius: 5px;
+      gap: 5px;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+    .btn-table svg {
+      flex-shrink: 0;
+    }
+    .btn-count-pill {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 5px;
+      border-radius: 10px;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    /* Action Buttons in Table */
+    .btn-action-backup {
+      background: #0f3724;
+      border: 1px solid var(--positive-border);
+      color: #4cc38a;
+    }
+    .btn-action-backup:hover {
+      background: #144930;
+      border-color: #4cc38a;
+      color: #fff;
+    }
+    .btn-action-test {
+      background: #182234;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+    }
+    .btn-action-test:hover {
+      background: #202d45;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .btn-action-edit {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+    .btn-action-edit:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .btn-action-history {
+      background: #231e16;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fcd34d;
+    }
+    .btn-action-history:hover {
+      background: #31291d;
+      border-color: #f59e0b;
+      color: #fff;
+    }
+
+    /* KPI Stats Bar */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 24px 0;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .kpi-title {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      padding: 10px 18px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: #fff;
+    }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+    }
+
+    /* Toolbar */
+    .sites-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      max-width: 460px;
+    }
+    .sites-search-input {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      color: #fff;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .sites-search-input:focus {
+      border-color: var(--border-focus);
+    }
+    .sites-counter {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      background: var(--bg-surface);
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .view-toggle {
+      display: flex;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      padding: 2px;
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.15s ease;
+    }
+    .view-btn.active {
+      background: var(--bg-surface);
+      color: #fff;
+      border: 1px solid var(--border);
+    }
+
+    /* Linear Table */
+    .card-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .linear-sites-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+    .linear-sites-table th {
+      padding: 12px 16px;
+      background: #161618;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+    .linear-sites-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .linear-sites-table tr:hover td {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .site-row-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .site-row-url {
+      font-size: 0.76rem;
+      color: #60a5fa;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 2px;
+    }
+    .site-row-url:hover {
+      text-decoration: underline;
+    }
+    .site-row-note {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .badge-subtle {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+      display: inline-block;
+    }
+    .badge-prod {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border: 1px solid var(--positive-border);
+    }
+    .badge-rest {
+      background: rgba(245, 158, 11, 0.1);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+    .badge-mock {
+      background: rgba(59, 130, 246, 0.1);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.25);
+    }
+    .chip-code {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: inline-block;
+    }
+    .chip-user {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      padding: 2px 7px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-content {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 92%;
+      max-width: 680px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-section-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 20px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-section-title:first-child {
+      margin-top: 0;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--border-focus);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .input-with-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-icon-action {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: background 0.15s, color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon-action:hover {
+      background: var(--bg-card-hover);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Danger Zone */
+    .danger-zone {
+      margin-top: 24px;
+      padding: 16px;
+      background: rgba(229, 72, 77, 0.04);
+      border: 1px solid var(--negative-border);
+      border-radius: 6px;
+    }
+    .danger-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #f87171;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .danger-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin: 4px 0 12px 0;
+    }
+    .danger-box-challenge {
+      background: #111113;
+      border: 1px solid var(--negative-border);
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+    .danger-code-display {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #f87171;
+      background: rgba(229, 72, 77, 0.12);
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: inline-block;
+      margin: 6px 0;
+      letter-spacing: 0.06em;
+    }
+
+    /* Progress Modal */
+    .progress-bar-container {
+      background: var(--bg-raised);
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+      margin: 14px 0 6px 0;
+    }
+    .progress-bar-fill {
+      background: #10b981;
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .terminal-window {
+      background: var(--terminal-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      height: 200px;
+      overflow-y: auto;
+      color: #d1d5db;
+      line-height: 1.45;
+    }
+    .log-line {
+      margin-bottom: 3px;
+    }
+    .log-time {
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+    .log-info { color: #d1d5db; }
+    .log-success { color: #4cc38a; }
+    .log-warning { color: #fbbf24; }
+    .log-error { color: #f87171; }
+
+    /* Toasts */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+      animation: toastIn 0.2s ease;
+    }
+    .toast.success { border-color: var(--positive-border); color: #4cc38a; }
+    .toast.error { border-color: var(--negative-border); color: #f87171; }
+    @keyframes toastIn {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>WP-Vault Manager</h1>
+          <p>Disaster recovery & backup automatico WordPress · Zyxel NSA325 v2</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          <span>Vault Server Online</span>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddSiteModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Nuovo sito
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Statistiche KPI -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-title">Siti monitorati</span>
+        <span class="kpi-value" id="stat-sites-count">0</span>
+        <span class="kpi-sub">File system + MySQL</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Archivi consolidati</span>
+        <span class="kpi-value" id="stat-backups-count">0</span>
+        <span class="kpi-sub">Conservazione attiva</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Spazio occupato</span>
+        <span class="kpi-value" id="stat-storage-size">0 MB</span>
+        <span class="kpi-sub">Destinazione: WP-Vault-Backups</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">Motore backup</span>
+        <span class="kpi-value" style="color: var(--positive);">Zero-Plugin</span>
+        <span class="kpi-sub">Nessun plugin remoto richiesto</span>
+      </div>
+    </div>
+
+    <!-- Navigazione Tab -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-sites', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        Siti configurati
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-backups', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+        Tutti gli archivi ZIP (<span id="tab-count-backups">0</span>)
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab-settings', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Impostazioni
+      </button>
+    </div>
+
+    <!-- TAB 1: LISTA SITI (VISTA LINEARE ORDINATA) -->
+    <div id="tab-sites" class="tab-content">
+      <div class="sites-toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="sites-search-input" class="sites-search-input" placeholder="Filtra per nome sito, dominio o cartella..." oninput="filterSitesList()">
+          <span class="sites-counter" id="sites-counter-badge">12 siti totali</span>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary btn-sm" onclick="openAddSiteModal()">+ Aggiungi sito</button>
+        </div>
+      </div>
+
+      <!-- Tabella Lineare -->
+      <div id="sites-linear-container" class="card-panel">
+        <div class="table-container">
+          <table class="linear-sites-table">
+            <thead>
+              <tr>
+                <th style="width: 24%;">Sito web e ruolo</th>
+                <th style="width: 19%;">Server e percorso</th>
+                <th style="width: 12%;">Autenticazione</th>
+                <th style="width: 13%;">Ultimo backup</th>
+                <th style="width: 32%; text-align: right; min-width: 315px; padding-right: 18px;">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="sites-linear-body">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ARCHIVIO GENERALE BACKUP -->
+    <div id="tab-backups" class="tab-content" style="display: none;">
+      <div class="card-panel">
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 0.95rem; font-weight: 600;">Tutti gli archivi ZIP archiviati</h3>
+          <span style="font-size: 0.74rem; color: var(--text-muted);">Formato ZIP compresso · Integrità verificata</span>
+        </div>
+        <div class="table-container">
+          <table class="linear-sites-table">
+            <thead>
+              <tr>
+                <th>Sito web</th>
+                <th>Nome archivio ZIP</th>
+                <th>Data completamento</th>
+                <th>Dimensione</th>
+                <th style="text-align: right;">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="backups-table-body">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: IMPOSTAZIONI -->
+    <div id="tab-settings" class="tab-content" style="display: none;">
+      <div class="card-panel" style="max-width: 650px; padding: 24px;">
+        <h3 style="margin-bottom: 16px; font-size: 0.95rem; font-weight: 600;">Configurazione del sistema</h3>
+        
+        <div class="form-group">
+          <label>Politica di conservazione (Retention)</label>
+          <select id="setting-retention">
+            <option value="3" selected>Conserva gli ultimi 3 backup per sito (Consigliato)</option>
+            <option value="5">Conserva gli ultimi 5 backup per sito</option>
+            <option value="10">Conserva gli ultimi 10 backup per sito</option>
+          </select>
+          <small style="color: var(--text-muted); font-size: 0.72rem; display: block; margin-top: 4px;">I backup più vecchi oltre la soglia vengono rimossi in automatico per liberare spazio su disco.</small>
+        </div>
+
+        <div class="form-group">
+          <label>Cartella di destinazione su NAS</label>
+          <input type="text" id="setting-dest" value="WP-Vault-Backups" readonly style="background: var(--bg-raised); cursor: not-allowed;">
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+
+        <h3 style="margin-bottom: 14px; font-size: 0.92rem; font-weight: 600;">Notifiche email di completamento</h3>
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="setting-email-enabled" style="width: auto;">
+            <span>Invia notifica email al termine di ciascun backup</span>
+          </label>
+        </div>
+        
+        <div id="email-fields-container" style="display: none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Host SMTP</label>
+              <input type="text" id="setting-smtp-host" placeholder="smtp.gmail.com">
+            </div>
+            <div class="form-group">
+              <label>Porta SMTP</label>
+              <input type="number" id="setting-smtp-port" value="465">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Utente SMTP</label>
+              <input type="text" id="setting-smtp-user" placeholder="your-email@example.com">
+            </div>
+            <div class="form-group">
+              <label>Password applicazione</label>
+              <input type="password" id="setting-smtp-pass" placeholder="••••••••••••••••">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Destinatario notifiche</label>
+            <input type="email" id="setting-email-recipient" placeholder="admin@example.com">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveSettings()" style="margin-top: 10px;">Salva impostazioni</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: MODIFICA SITO & SCHEDA CREDENZIALI -->
+  <div class="modal-backdrop" id="modal-site">
+    <div class="modal-content" style="max-width: 780px;">
+      <div class="modal-header">
+        <h3 id="modal-site-title">Modifica configurazione sito</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-site')">Chiudi</button>
+      </div>
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+        <input type="hidden" id="site-id">
+
+        <!-- 1. Parametri Generali -->
+        <div class="modal-section-title">Parametri generali</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nome riconoscibile</label>
+            <input type="text" id="site-name" placeholder="Es: My WordPress Site">
+          </div>
+          <div class="form-group">
+            <label>URL pubblico WordPress</label>
+            <input type="url" id="site-url" placeholder="https://www.example.com/">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Ruolo del portale / Note</label>
+          <input type="text" id="site-note" placeholder="Es: Portale Web App o Blog Aziendale">
+        </div>
+
+        <!-- 2. Accesso FTP -->
+        <div class="modal-section-title">Accesso file system (FTP)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Host FTP</label>
+            <input type="text" id="site-ftp-host" placeholder="ftp.example.com">
+          </div>
+          <div class="form-group">
+            <label>Porta FTP</label>
+            <input type="number" id="site-ftp-port" value="21">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Cartella remota web</label>
+          <input type="text" id="site-remote-path" value="/public_html" placeholder="/public_html o /www.example.com">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Utente FTP</label>
+            <div class="input-with-actions">
+              <input type="text" id="site-ftp-user" placeholder="utente_ftp">
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-ftp-user').value, this)" title="Copia utente">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password FTP</label>
+            <div class="input-with-actions">
+              <input type="password" id="site-ftp-pass" placeholder="Password FTP" style="flex: 1;">
+              <button type="button" class="btn-icon-action" onclick="togglePassVisibility('site-ftp-pass')" title="Mostra/Nascondi password">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-ftp-pass').value, this)" title="Copia password">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Credenziali WordPress / REST API -->
+        <div class="modal-section-title">Accesso WordPress (REST API / Application Password)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Utente WordPress</label>
+            <div class="input-with-actions">
+              <input type="text" id="site-wp-user" placeholder="Es: emelsrl oppure admin">
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-wp-user').value, this)" title="Copia utente WP">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password applicazione / Token REST API</label>
+            <div class="input-with-actions">
+              <input type="password" id="site-wp-pass" placeholder="Es: WWdF 5YqZ Ia5c..." style="flex: 1;">
+              <button type="button" class="btn-icon-action" onclick="togglePassVisibility('site-wp-pass')" title="Mostra/Nascondi">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-wp-pass').value, this)" title="Copia">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Credenziali Database MySQL -->
+        <div class="modal-section-title">Database MySQL (Opzionale / Rilevato da wp-config)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Host database (DB_HOST)</label>
+            <input type="text" id="site-db-host" placeholder="localhost o IP server MySQL">
+          </div>
+          <div class="form-group">
+            <label>Nome database (DB_NAME)</label>
+            <input type="text" id="site-db-name" placeholder="Es: Sql1891608_1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Utente database (DB_USER)</label>
+            <div class="input-with-actions">
+              <input type="text" id="site-db-user" placeholder="Es: Sql1891608">
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-db-user').value, this)" title="Copia utente DB">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Password database (DB_PASSWORD)</label>
+            <div class="input-with-actions">
+              <input type="password" id="site-db-pass" placeholder="Password MySQL" style="flex: 1;">
+              <button type="button" class="btn-icon-action" onclick="togglePassVisibility('site-db-pass')" title="Mostra/Nascondi">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+              <button type="button" class="btn-icon-action" onclick="copyToClipboard(document.getElementById('site-db-pass').value, this)" title="Copia">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Opzioni di Backup -->
+        <div class="modal-section-title">Opzioni di backup</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tipo salvataggio</label>
+            <select id="site-backup-mode">
+              <option value="full" selected>Completo: File integrali + Database MySQL</option>
+              <option value="wp-content">Parziale: wp-content + Database MySQL</option>
+              <option value="rest_api">Solo esportazione dati REST API</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Accesso FTP del server</label>
+            <select id="site-ftp-available">
+              <option value="true" selected>Disponibile e attivo</option>
+              <option value="false">Non disponibile (Solo REST API / App Password)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 6px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="site-is-mock" style="width: auto;">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Modalità simulazione demo (test senza contattare il server reale)</span>
+          </label>
+        </div>
+
+        <!-- 6. ZONA DI SICUREZZA: ELIMINAZIONE SITO -->
+        <div class="danger-zone" id="danger-zone-box">
+          <div class="danger-title">Zona di sicurezza — Eliminazione sito</div>
+          <p class="danger-desc">La rimozione di questo sito cancellerà la sua configurazione da WP-Vault. Per prevenire errori accidentali è richiesta una doppia conferma testuale.</p>
+          
+          <div id="danger-step-initial">
+            <button type="button" class="btn btn-sm btn-danger" onclick="startDeleteChallenge()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              Elimina questo sito...
+            </button>
+          </div>
+
+          <div id="danger-step-challenge" style="display: none;" class="danger-box-challenge">
+            <div style="font-size: 0.76rem; color: var(--text-secondary);">
+              Digita esattamente la parola di sicurezza generata per abilitare l'eliminazione:
+            </div>
+            <div>
+              <span class="danger-code-display" id="danger-random-word">ELIMINA-7294</span>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 6px; align-items: center;">
+              <input type="text" id="danger-input-confirm" placeholder="Digita la parola qui..." oninput="checkDeleteConfirmation()" style="flex: 1; padding: 6px 10px; font-size: 0.8rem; font-family: var(--font-mono);">
+              <button type="button" id="btn-danger-confirm-delete" class="btn btn-sm btn-danger" disabled onclick="executeConfirmedDelete()" style="opacity: 0.35; cursor: not-allowed;">
+                Conferma eliminazione
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="cancelDeleteChallenge()">
+                Annulla
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="testConnectionFromModal()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          Test connessione live
+        </button>
+        <span id="modal-test-status" style="margin-right: auto; font-size: 0.76rem;"></span>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-site')">Chiudi</button>
+        <button class="btn btn-primary btn-sm" onclick="saveSite()">Salva modifiche</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRO STORICO BACKUP PER SINGOLO SITO -->
+  <div class="modal-backdrop" id="modal-site-history">
+    <div class="modal-content" style="max-width: 780px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="history-site-title" style="font-size: 0.98rem; font-weight: 600;">Registro backup</h3>
+          <p id="history-site-subtitle" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">Archivi consolidati disponibili per questo portale</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-site-history')">Chiudi</button>
+      </div>
+      <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+        
+        <div style="display: flex; gap: 20px; margin-bottom: 16px; padding: 12px 16px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 6px;">
+          <div>
+            <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Archivi presenti</span>
+            <div id="history-count-val" style="font-size: 1.15rem; font-weight: 600; color: #fff;">0</div>
+          </div>
+          <div>
+            <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Spazio totale</span>
+            <div id="history-size-val" style="font-size: 1.15rem; font-weight: 600; color: #fff;">0 MB</div>
+          </div>
+          <div>
+            <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Rotazione automatica</span>
+            <div style="font-size: 1.15rem; font-weight: 600; color: var(--text-secondary);">3 copie</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="linear-sites-table">
+            <thead>
+              <tr>
+                <th>Nome archivio ZIP</th>
+                <th>Data e ora completamento</th>
+                <th>Dimensione</th>
+                <th style="text-align: right;">Download e gestione</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.74rem; color: var(--text-muted);">Gli archivi contengono il dump SQL compresso e i file integrali.</span>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-site-history')">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AVANZAMENTO LIVE BACKUP -->
+  <div class="modal-backdrop" id="modal-progress">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 id="progress-site-title">Esecuzione backup in corso</h3>
+        <span class="status-badge" id="progress-badge" style="color: #60a5fa;">In corso</span>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 0.88rem; font-weight: 600; margin-bottom: 2px;" id="progress-current-stage">Inizializzazione...</div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" id="progress-bar-fill"></div>
+        </div>
+        <div class="progress-info">
+          <span id="progress-pct">0%</span>
+          <span id="progress-timer">00:00</span>
+        </div>
+
+        <div style="font-size: 0.74rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em;">Registro operazioni live</div>
+        <div class="terminal-window" id="progress-terminal">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+      <div class="modal-footer" id="progress-footer">
+        <button class="btn btn-secondary btn-sm" onclick="closeProgressModal()">Riduci a icona</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    let currentPollingJobId = null;
+    let pollInterval = null;
+    let startTime = null;
+    let currentSites = [];
+    let currentBackups = [];
+    let sitePendingDeletion = null;
+    let activeChallengeWord = "";
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadStatus();
+      loadSites();
+      loadBackups();
+      loadSettings();
+
+      document.getElementById("setting-email-enabled").addEventListener("change", (e) => {
+        document.getElementById("email-fields-container").style.display = e.target.checked ? "block" : "none";
+      });
+    });
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => { toast.remove(); }, 4000);
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-content").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(tabId).style.display = "block";
+      btn.classList.add("active");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function togglePassVisibility(id) {
+      const el = document.getElementById(id);
+      if (el) el.type = el.type === "password" ? "text" : "password";
+    }
+
+    function copyToClipboard(text, btnElement) {
+      if (!text) {
+        showToast("Nessun dato da copiare", "warning");
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Copiato negli appunti", "success");
+        if (btnElement) {
+          const original = btnElement.innerHTML;
+          btnElement.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4cc38a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          setTimeout(() => { btnElement.innerHTML = original; }, 1200);
+        }
+      }).catch(() => {
+        showToast("Impossibile copiare", "error");
+      });
+    }
+
+    // Status Overview
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        document.getElementById("stat-sites-count").textContent = data.sites_count;
+        document.getElementById("stat-backups-count").textContent = data.backups_count;
+        document.getElementById("tab-count-backups").textContent = data.backups_count;
+        document.getElementById("stat-storage-size").textContent = `${data.total_storage_mb} MB`;
+      } catch (e) {
+        console.error("Status error", e);
+      }
+    }
+
+    // Load Sites
+    async function loadSites() {
+      try {
+        const res = await fetch("/api/sites");
+        currentSites = await res.json();
+        document.getElementById("sites-counter-badge").textContent = `${currentSites.length} siti totali`;
+        renderSites();
+      } catch (e) {
+        console.error("Load sites error", e);
+      }
+    }
+
+    function filterSitesList() {
+      renderSites();
+    }
+
+    // Render Table
+    function renderSites() {
+      const query = (document.getElementById("sites-search-input")?.value || "").toLowerCase().trim();
+      const filtered = currentSites.filter(s => {
+        if (!query) return true;
+        const name = (s.name || "").toLowerCase();
+        const url = (s.url || "").toLowerCase();
+        const host = (s.ftp_host || "").toLowerCase();
+        const user = (s.ftp_user || "").toLowerCase();
+        const note = (s.note || "").toLowerCase();
+        const path = (s.remote_path || "").toLowerCase();
+        return name.includes(query) || url.includes(query) || host.includes(query) || user.includes(query) || note.includes(query) || path.includes(query);
+      });
+
+      const tbody = document.getElementById("sites-linear-body");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 36px;">Nessun sito corrisponde ai filtri impostati.</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(s => {
+        let badge = `<span class="badge-subtle badge-prod">Produzione</span>`;
+        if (s.ftp_available === false) {
+          badge = `<span class="badge-subtle badge-rest">REST API (No FTP)</span>`;
+        } else if (s.is_demo_mock) {
+          badge = `<span class="badge-subtle badge-mock">Simulazione demo</span>`;
+        }
+
+        const backupStatus = s.last_backup && s.last_backup !== "Mai"
+          ? `<div><span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--positive); margin-right: 6px;"></span><strong>${escapeHtml(s.last_backup)}</strong></div><div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">${s.last_size_mb || 0} MB · ${s.backups_count || 1} archivi</div>`
+          : `<div><span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); margin-right: 6px;"></span><span style="color: var(--text-muted);">In attesa</span></div>`;
+
+        const userChip = s.ftp_user
+          ? `<span class="chip-user">${escapeHtml(s.ftp_user)}</span>`
+          : (s.wp_user ? `<span class="chip-user" style="color: #fcd34d; background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.2);">API: ${escapeHtml(s.wp_user)}</span>` : `<span style="color: var(--text-muted); font-size: 0.74rem;">N/D</span>`);
+
+        const serverInfo = s.ftp_host
+          ? `<div><span style="color: #ededed; font-weight: 500;">${escapeHtml(s.ftp_host)}:${s.ftp_port || 21}</span></div><div style="margin-top: 2px;"><code class="chip-code">${escapeHtml(s.remote_path || '/public_html')}</code></div>`
+          : `<div style="color: #fcd34d; font-size: 0.76rem;">WordPress REST API</div>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <div class="site-row-title">
+              <span>${escapeHtml(s.name)}</span>
+              ${badge}
+            </div>
+            <a href="${escapeHtml(s.url)}" target="_blank" class="site-row-url">${escapeHtml(s.url)} ↗</a>
+            ${s.note ? `<div class="site-row-note">${escapeHtml(s.note)}</div>` : ''}
+          </td>
+          <td>${serverInfo}</td>
+          <td>${userChip}</td>
+          <td>${backupStatus}</td>
+          <td style="text-align: right; padding-right: 18px;">
+            <div class="btn-action-group">
+              <button class="btn btn-table btn-action-backup" onclick="startBackup('${s.id}', '${escapeHtml(s.name)}')" title="Avvia backup immediato">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                Backup
+              </button>
+              <button class="btn btn-table btn-action-test" onclick="testConnection('${s.id}')" title="Testa connessione FTP">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                Test
+              </button>
+              <button class="btn btn-table btn-action-edit" onclick="editSite('${s.id}')" title="Modifica parametri e credenziali">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                Modifica
+              </button>
+              <button class="btn btn-table btn-action-history" onclick="openSiteHistory('${s.id}')" title="Visualizza registro archivi per questo sito">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+                Storico <span class="btn-count-pill">${s.backups_count || 0}</span>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Modal: Aggiungi Sito
+    function openAddSiteModal() {
+      sitePendingDeletion = null;
+      document.getElementById("modal-site-title").textContent = "Aggiungi nuovo sito WordPress";
+      document.getElementById("site-id").value = "";
+      document.getElementById("site-name").value = "";
+      document.getElementById("site-url").value = "";
+      document.getElementById("site-note").value = "";
+      document.getElementById("site-ftp-host").value = "";
+      document.getElementById("site-ftp-port").value = "21";
+      document.getElementById("site-remote-path").value = "/public_html";
+      document.getElementById("site-ftp-user").value = "";
+      document.getElementById("site-ftp-pass").value = "";
+      document.getElementById("site-wp-user").value = "";
+      document.getElementById("site-wp-pass").value = "";
+      document.getElementById("site-db-host").value = "";
+      document.getElementById("site-db-name").value = "";
+      document.getElementById("site-db-user").value = "";
+      document.getElementById("site-db-pass").value = "";
+      document.getElementById("site-backup-mode").value = "full";
+      document.getElementById("site-ftp-available").value = "true";
+      document.getElementById("site-is-mock").checked = false;
+      document.getElementById("modal-test-status").textContent = "";
+      document.getElementById("danger-zone-box").style.display = "none";
+      document.getElementById("modal-site").classList.add("open");
+    }
+
+    // Modal: Modifica Sito
+    async function editSite(siteId) {
+      sitePendingDeletion = siteId;
+      let s = currentSites.find(x => x.id === siteId);
+      if (!s) {
+        const res = await fetch("/api/sites");
+        currentSites = await res.json();
+        s = currentSites.find(x => x.id === siteId);
+      }
+      if (!s) return;
+
+      document.getElementById("modal-site-title").textContent = `Modifica: ${s.name}`;
+      document.getElementById("site-id").value = s.id || "";
+      document.getElementById("site-name").value = s.name || "";
+      document.getElementById("site-url").value = s.url || "";
+      document.getElementById("site-note").value = s.note || "";
+      document.getElementById("site-ftp-host").value = s.ftp_host || "";
+      document.getElementById("site-ftp-port").value = s.ftp_port || 21;
+      document.getElementById("site-remote-path").value = s.remote_path || "/public_html";
+      document.getElementById("site-ftp-user").value = s.ftp_user || "";
+      document.getElementById("site-ftp-pass").value = s.ftp_pass || "";
+      document.getElementById("site-wp-user").value = s.wp_user || "";
+      document.getElementById("site-wp-pass").value = s.wp_app_pass || "";
+      document.getElementById("site-db-host").value = s.db_host || "";
+      document.getElementById("site-db-name").value = s.db_name || "";
+      document.getElementById("site-db-user").value = s.db_user || "";
+      document.getElementById("site-db-pass").value = s.db_pass || "";
+      document.getElementById("site-backup-mode").value = s.backup_mode || "full";
+      document.getElementById("site-ftp-available").value = s.ftp_available === false ? "false" : "true";
+      document.getElementById("site-is-mock").checked = !!s.is_demo_mock;
+
+      // Reset danger zone
+      document.getElementById("danger-zone-box").style.display = "block";
+      cancelDeleteChallenge();
+
+      const testStatus = document.getElementById("modal-test-status");
+      if (s.ftp_host) {
+        testStatus.style.color = "#93c5fd";
+        testStatus.textContent = "Host FTP configurato.";
+      } else {
+        testStatus.style.color = "#fcd34d";
+        testStatus.textContent = "Gestione REST API.";
+      }
+
+      document.getElementById("modal-site").classList.add("open");
+    }
+
+    // Salva Modifiche
+    async function saveSite() {
+      const name = document.getElementById("site-name").value.trim();
+      const url = document.getElementById("site-url").value.trim();
+      if (!name || !url) {
+        showToast("Inserisci almeno Nome Sito e URL", "error");
+        return;
+      }
+
+      const siteData = {
+        id: document.getElementById("site-id").value || undefined,
+        name: name,
+        url: url,
+        note: document.getElementById("site-note").value.trim(),
+        ftp_host: document.getElementById("site-ftp-host").value.trim(),
+        ftp_port: parseInt(document.getElementById("site-ftp-port").value) || 21,
+        remote_path: document.getElementById("site-remote-path").value.trim(),
+        ftp_user: document.getElementById("site-ftp-user").value.trim(),
+        ftp_pass: document.getElementById("site-ftp-pass").value.trim(),
+        wp_user: document.getElementById("site-wp-user").value.trim(),
+        wp_app_pass: document.getElementById("site-wp-pass").value.trim(),
+        db_host: document.getElementById("site-db-host").value.trim(),
+        db_name: document.getElementById("site-db-name").value.trim(),
+        db_user: document.getElementById("site-db-user").value.trim(),
+        db_pass: document.getElementById("site-db-pass").value.trim(),
+        backup_mode: document.getElementById("site-backup-mode").value,
+        ftp_available: document.getElementById("site-ftp-available").value === "true",
+        is_demo_mock: document.getElementById("site-is-mock").checked
+      };
+
+      try {
+        const res = await fetch("/api/sites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(siteData)
+        });
+        const d = await res.json();
+        if (d.success) {
+          showToast(`Sito '${name}' salvato con successo`, "success");
+          closeModal("modal-site");
+          loadStatus();
+          loadSites();
+        }
+      } catch (e) {
+        showToast("Errore durante il salvataggio", "error");
+      }
+    }
+
+    // Test Connessione da Modale
+    async function testConnectionFromModal() {
+      const siteData = {
+        ftp_host: document.getElementById("site-ftp-host").value.trim(),
+        ftp_port: parseInt(document.getElementById("site-ftp-port").value) || 21,
+        ftp_user: document.getElementById("site-ftp-user").value.trim(),
+        ftp_pass: document.getElementById("site-ftp-pass").value.trim(),
+        remote_path: document.getElementById("site-remote-path").value.trim(),
+        is_demo_mock: document.getElementById("site-is-mock").checked
+      };
+      const statusEl = document.getElementById("modal-test-status");
+      statusEl.style.color = "#93c5fd";
+      statusEl.textContent = "Connessione in corso...";
+      showToast("Verifica connessione FTP...", "info");
+
+      try {
+        const res = await fetch("/api/test-connection", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(siteData)
+        });
+        const d = await res.json();
+        if (d.success) {
+          statusEl.style.color = "#4cc38a";
+          statusEl.textContent = `OK: ${d.message}`;
+          showToast(d.message, "success");
+        } else {
+          statusEl.style.color = "#f87171";
+          statusEl.textContent = `Errore: ${d.message}`;
+          showToast(d.message, "error");
+        }
+      } catch (e) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = "Errore di connessione";
+      }
+    }
+
+    // Test Connessione Veloce da Tabella
+    async function testConnection(siteId) {
+      const s = currentSites.find(x => x.id === siteId);
+      if (!s) return;
+      showToast(`Test connessione a ${s.ftp_host || 'server'}...`, "info");
+      const tRes = await fetch("/api/test-connection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s)
+      });
+      const d = await tRes.json();
+      if (d.success) {
+        showToast(d.message, "success");
+      } else {
+        showToast(d.message, "error");
+      }
+    }
+
+    // DOPPIA CONFERMA CON PAROLA CASUALE (DANGER ZONE)
+    function startDeleteChallenge() {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      activeChallengeWord = `ELIMINA-${randomNum}`;
+      document.getElementById("danger-random-word").textContent = activeChallengeWord;
+      document.getElementById("danger-input-confirm").value = "";
+      document.getElementById("btn-danger-confirm-delete").disabled = true;
+      document.getElementById("btn-danger-confirm-delete").style.opacity = "0.35";
+      document.getElementById("btn-danger-confirm-delete").style.cursor = "not-allowed";
+      document.getElementById("danger-step-initial").style.display = "none";
+      document.getElementById("danger-step-challenge").style.display = "block";
+    }
+
+    function cancelDeleteChallenge() {
+      document.getElementById("danger-step-initial").style.display = "block";
+      document.getElementById("danger-step-challenge").style.display = "none";
+      document.getElementById("danger-input-confirm").value = "";
+      activeChallengeWord = "";
+    }
+
+    function checkDeleteConfirmation() {
+      const val = document.getElementById("danger-input-confirm").value.trim();
+      const btn = document.getElementById("btn-danger-confirm-delete");
+      if (val === activeChallengeWord) {
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+      } else {
+        btn.disabled = true;
+        btn.style.opacity = "0.35";
+        btn.style.cursor = "not-allowed";
+      }
+    }
+
+    async function executeConfirmedDelete() {
+      if (!sitePendingDeletion) return;
+      try {
+        await fetch(`/api/sites/${sitePendingDeletion}`, { method: "DELETE" });
+        showToast("Sito rimosso dal sistema di backup", "info");
+        closeModal("modal-site");
+        loadStatus();
+        loadSites();
+      } catch (e) {
+        showToast("Errore durante l'eliminazione", "error");
+      }
+    }
+
+    // MODAL STORICO BACKUP PER SINGOLO SITO
+    async function openSiteHistory(siteId) {
+      const s = currentSites.find(x => x.id === siteId);
+      if (!s) return;
+
+      document.getElementById("history-site-title").textContent = `Registro backup: ${s.name}`;
+      document.getElementById("history-site-subtitle").textContent = `Cartella remota: ${s.remote_path || '/'} · Host: ${s.ftp_host || 'REST API'}`;
+
+      try {
+        const res = await fetch("/api/backups");
+        currentBackups = await res.json();
+      } catch (e) {
+        console.error(e);
+      }
+
+      const cleanName = ("" + s.name).replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
+      const siteArchives = currentBackups.filter(b => {
+        const fClean = b.filename.toLowerCase();
+        return fClean.startsWith(cleanName) || fClean.includes(cleanName.substring(0, 8));
+      });
+
+      const totalSize = siteArchives.reduce((acc, x) => acc + (x.size_mb || 0), 0);
+      document.getElementById("history-count-val").textContent = siteArchives.length;
+      document.getElementById("history-size-val").textContent = `${roundNum(totalSize, 1)} MB`;
+
+      const tbody = document.getElementById("history-table-body");
+      tbody.innerHTML = "";
+
+      if (siteArchives.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 30px;">Nessun archivio salvato per questo sito. Clicca su 'Backup' per generare il primo.</td></tr>`;
+      } else {
+        siteArchives.forEach(b => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><code class="chip-code">${escapeHtml(b.filename)}</code></td>
+            <td>${escapeHtml(b.date)}</td>
+            <td><strong>${b.size_mb} MB</strong></td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 6px; align-items: center;">
+                <a href="/download/${encodeURIComponent(b.filename)}" class="btn btn-sm btn-primary" download>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  Scarica ZIP
+                </a>
+                <button class="btn btn-sm btn-danger" onclick="deleteSingleBackup('${encodeURIComponent(b.filename)}', '${siteId}')" title="Elimina questo singolo archivio">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path></svg>
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("modal-site-history").classList.add("open");
+    }
+
+    async function deleteSingleBackup(filename, siteId) {
+      if (!confirm("Sei sicuro di voler eliminare definitivamente questo file di backup?")) return;
+      try {
+        await fetch(`/api/backups/${filename}`, { method: "DELETE" });
+        showToast("Archivio rimosso", "info");
+        loadStatus();
+        loadBackups();
+        openSiteHistory(siteId);
+      } catch (e) {
+        showToast("Errore durante la cancellazione", "error");
+      }
+    }
+
+    // Load All Backups Tab
+    async function loadBackups() {
+      try {
+        const res = await fetch("/api/backups");
+        currentBackups = await res.json();
+        const tbody = document.getElementById("backups-table-body");
+        tbody.innerHTML = "";
+
+        if (currentBackups.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">Nessun archivio salvato.</td></tr>`;
+          return;
+        }
+
+        currentBackups.forEach(b => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(b.site_name)}</strong></td>
+            <td><code class="chip-code">${escapeHtml(b.filename)}</code></td>
+            <td>${escapeHtml(b.date)}</td>
+            <td><strong>${b.size_mb} MB</strong></td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 6px; align-items: center;">
+                <a href="/download/${encodeURIComponent(b.filename)}" class="btn btn-primary btn-sm" download>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  Scarica ZIP
+                </a>
+                <button class="btn btn-danger btn-sm" onclick="deleteBackup('${encodeURIComponent(b.filename)}')">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path></svg>
+                </button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error("Load backups error", e);
+      }
+    }
+
+    // Start Backup Job
+    async function startBackup(siteId, siteName) {
+      document.getElementById("progress-site-title").textContent = `Backup di: ${siteName}`;
+      document.getElementById("progress-badge").textContent = "In corso";
+      document.getElementById("progress-badge").style.color = "#60a5fa";
+      document.getElementById("progress-bar-fill").style.width = "5%";
+      document.getElementById("progress-pct").textContent = "5%";
+      document.getElementById("progress-terminal").innerHTML = "";
+      document.getElementById("progress-current-stage").textContent = "Inizializzazione sessione...";
+      document.getElementById("modal-progress").classList.add("open");
+
+      startTime = Date.now();
+      updateTimer();
+
+      try {
+        const res = await fetch(`/api/backup/${siteId}`, { method: "POST" });
+        const data = await res.json();
+        if (data.success && data.job_id) {
+          currentPollingJobId = data.job_id;
+          pollJob(currentPollingJobId);
+        } else {
+          showToast(`Errore avvio backup: ${data.error || 'Sconosciuto'}`, "error");
+          closeProgressModal();
+        }
+      } catch (e) {
+        showToast("Errore di rete nell'avvio del backup", "error");
+        closeProgressModal();
+      }
+    }
+
+    function pollJob(jobId) {
+      if (pollInterval) clearInterval(pollInterval);
+
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/jobs/${jobId}`);
+          if (!res.ok) return;
+          const job = await res.json();
+
+          document.getElementById("progress-bar-fill").style.width = `${job.progress}%`;
+          document.getElementById("progress-pct").textContent = `${job.progress}%`;
+          document.getElementById("progress-current-stage").textContent = job.stage;
+
+          const terminal = document.getElementById("progress-terminal");
+          terminal.innerHTML = "";
+          job.logs.forEach(l => {
+            const line = document.createElement("div");
+            line.className = "log-line";
+            line.innerHTML = `<span class="log-time">[${l.time}]</span> <span class="log-${l.level}">${escapeHtml(l.msg)}</span>`;
+            terminal.appendChild(line);
+          });
+          terminal.scrollTop = terminal.scrollHeight;
+
+          if (job.status === "success") {
+            clearInterval(pollInterval);
+            document.getElementById("progress-badge").textContent = "Completato";
+            document.getElementById("progress-badge").style.color = "var(--positive)";
+            document.getElementById("progress-footer").innerHTML = `
+              <a href="/download/${encodeURIComponent(job.filename)}" class="btn btn-success btn-sm" download>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Scarica archivio (${job.size_mb} MB)
+              </a>
+              <button class="btn btn-secondary btn-sm" onclick="closeProgressModal()">Chiudi</button>
+            `;
+            showToast(`Backup completato per ${job.site_name}`, "success");
+            loadStatus();
+            loadSites();
+            loadBackups();
+          } else if (job.status === "error") {
+            clearInterval(pollInterval);
+            document.getElementById("progress-badge").textContent = "Fallito";
+            document.getElementById("progress-badge").style.color = "#f87171";
+            document.getElementById("progress-footer").innerHTML = `
+              <button class="btn btn-secondary btn-sm" onclick="closeProgressModal()">Chiudi</button>
+            `;
+            showToast(`Errore: ${job.error}`, "error");
+            loadStatus();
+            loadSites();
+          }
+        } catch (e) {
+          console.error("Polling error", e);
+        }
+      }, 700);
+    }
+
+    function updateTimer() {
+      if (!startTime || !document.getElementById("modal-progress").classList.contains("open")) return;
+      const sec = Math.floor((Date.now() - startTime) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      document.getElementById("progress-timer").textContent = `${m}:${s}`;
+      setTimeout(updateTimer, 1000);
+    }
+
+    function closeProgressModal() {
+      document.getElementById("modal-progress").classList.remove("open");
+    }
+
+    async function deleteBackup(filename) {
+      if (!confirm("Sei sicuro di voler eliminare definitivamente questo archivio di backup?")) return;
+      try {
+        await fetch(`/api/backups/${filename}`, { method: "DELETE" });
+        showToast("Archivio eliminato con successo", "info");
+        loadStatus();
+        loadBackups();
+      } catch (e) {
+        showToast("Errore durante l'eliminazione", "error");
+      }
+    }
+
+    async function loadSettings() {
+      try {
+        const res = await fetch("/api/settings");
+        const s = await res.json();
+        if (s.retention_count) {
+          document.getElementById("setting-retention").value = String(s.retention_count);
+        }
+        if (s.email_notifications) {
+          document.getElementById("setting-email-enabled").checked = !!s.email_notifications.enabled;
+          document.getElementById("setting-smtp-host").value = s.email_notifications.smtp_host || "";
+          document.getElementById("setting-smtp-port").value = s.email_notifications.smtp_port || 465;
+          document.getElementById("setting-smtp-user").value = s.email_notifications.smtp_user || "";
+          document.getElementById("setting-smtp-pass").value = s.email_notifications.smtp_pass || "";
+          document.getElementById("setting-email-recipient").value = s.email_notifications.recipient || "";
+          document.getElementById("email-fields-container").style.display = s.email_notifications.enabled ? "block" : "none";
+        }
+      } catch (e) {
+        console.error("Load settings error", e);
+      }
+    }
+
+    async function saveSettings() {
+      const settings = {
+        retention_count: parseInt(document.getElementById("setting-retention").value) || 3,
+        backup_dir: "backups",
+        nas_destination: "WP-Vault-Backups",
+        email_notifications: {
+          enabled: document.getElementById("setting-email-enabled").checked,
+          smtp_host: document.getElementById("setting-smtp-host").value.trim(),
+          smtp_port: parseInt(document.getElementById("setting-smtp-port").value) || 465,
+          smtp_user: document.getElementById("setting-smtp-user").value.trim(),
+          smtp_pass: document.getElementById("setting-smtp-pass").value.trim(),
+          recipient: document.getElementById("setting-email-recipient").value.trim()
+        }
+      };
+
+      try {
+        const res = await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings)
+        });
+        const d = await res.json();
+        if (d.success) {
+          showToast("Impostazioni salvate con successo", "success");
+          loadStatus();
+        }
+      } catch (e) {
+        showToast("Errore durante il salvataggio", "error");
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function roundNum(val, dec) {
+      return Number(Math.round(val + 'e' + dec) + 'e-' + dec);
+    }
+  </script>
+</body>
+</html>

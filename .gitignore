@@ -1,0 +1,6 @@
+data/sites.json
+data/settings.json
+WP-Vault-Backups/
+__pycache__/
+*.pyc
+.venv/
