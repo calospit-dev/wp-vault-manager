@@ -32,3 +32,8 @@ A lightweight Python and web-based WordPress backup orchestrator designed for NA
 ## License
 
 MIT
+
+## Evolution & Changelog
+
+- **Phase 1 — Backup & Dump Engine:** Automated WordPress file archiving and database dumper.
+- **Phase 2 — Web Control Panel (`v1.0.0`):** Added zero-database JSON configuration and browser-based management UI (`web/index.html`).

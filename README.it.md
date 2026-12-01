@@ -32,3 +32,8 @@ Orchestratore leggero in Python e interfaccia web per il backup di siti WordPres
 ## Licenza
 
 MIT
+
+## Evoluzione e Changelog
+
+- **Fase 1 — Motore Backup e Dump:** Archiviazione automatica file WordPress e dump database.
+- **Fase 2 — Pannello Web (`v1.0.0`):** Aggiunta configurazione JSON senza database e interfaccia web di gestione (`web/index.html`).
